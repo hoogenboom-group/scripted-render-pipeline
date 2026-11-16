@@ -14,7 +14,7 @@ from .utils import ExportTarget
 # render properties
 HOST = "https://sonic.tnw.tudelft.nl"
 OWNER = "skaracoban"
-PROJECT = "202509_SK002_rows_bk_corr"
+PROJECT = "20260603_SK013_bg_corr"
 STACKS_2_EXPORT = [
     # 'EM_himag_stitched',
     'EM_himag_stitched_filtered',
@@ -37,7 +37,8 @@ REMOVE_CATMAID_DIR = False
 NAS_SHARE_PATH = pathlib.Path.home() / "shares/long_term_storage"
 SERVER_STORAGE_PATH_STR = "/long_term_storage/"
 # EXPORT_TYPE = "WEBKNOSSOS"  # "WEBKNOSSOS" or "CATMAID"
-EXPORT_TYPE = ExportTarget.CATMAID  # No more misspelling WebKnossos (string like before also still works)
+# EXPORT_TYPE = ExportTarget.CATMAID  # No more misspelling WebKnossos (string like before also still works)
+EXPORT_TYPE = ExportTarget.WEBKNOSSOS  # No more misspelling WebKnossos (string like before also still works)
 
 # export directories
 CATMAID_DIR = (

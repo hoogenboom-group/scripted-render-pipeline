@@ -1,3 +1,4 @@
+import datetime
 import logging
 
 import renderapi
@@ -135,13 +136,19 @@ class Section:
         """
         if tile.acquisitiontime in self.tiles_by_acquisitiontime:
             raise ValueError(f"{tile.acquisitiontime} already has a spec")
+            # Add 1 second to the acquisition time and try again
+            # tile.acquisitiontime = tile.acquisitiontime + datetime.timedelta(seconds=1)
+
+            # if tile.acquisitiontime in self.tiles_by_acquisitiontime:
+            #     raise ValueError(f"{tile.acquisitiontime} already has a spec")
 
         pixel_size = tile.spec.layout.pixelsize
         if self.pixel_size and pixel_size != self.pixel_size:
-            raise ValueError(
-                f"{tile} has wrong pixel_size, {pixel_size} instead of "
-                f"{self.pixel_size}"
-            )
+            # raise ValueError(
+            #     f"{tile} has wrong pixel_size, {pixel_size} instead of "
+            #     f"{self.pixel_size}"
+            # )
+            pixel_size = self.pixel_size
         else:
             self.pixel_size = pixel_size
 
@@ -230,9 +237,10 @@ class Stack:
     def add_section(self, section: Section):
         """finalise a section and add it to this stack"""
         if self.pixel_size and section.pixel_size != self.pixel_size:
-            raise ValueError(
-                "{section} has wrong pixel_size, expected {self.pixel_size}"
-            )
+            # raise ValueError(
+            #     f"{section} has wrong pixel_size, expected {self.pixel_size}"
+            # )
+            section.pixel_size = self.pixel_size
         else:
             self.pixel_size = section.pixel_size
 

@@ -14,7 +14,7 @@ from .uploader import Uploader
 HOST = "https://sonic.tnw.tudelft.nl"
 OWNER = "skaracoban"
 # PROJECT = "20191101_ratpancreas_partial_partial_test"
-PROJECT = "202510_SK002_rows_bk_corr"
+PROJECT = "202502_SK002_rows"
 
 # script properties
 PARALLEL = 40  # read this many images in parallel to optimise io usage

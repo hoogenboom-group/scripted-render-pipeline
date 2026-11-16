@@ -73,19 +73,39 @@ class CLEM_Mipmapper(Mipmapper):
                 detectorname = detector.attrib["Model"]
                 detector_by_id[detector_id] = detectorname
 
-            for page in tiff.pages:
-                tile = self.create_mipmap_from_page(
-                    page,
-                    x_by_y,
-                    root,
-                    image_elements_by_name,
-                    detector_by_id,
-                    datatype_dir,
-                    file_path,
-                    section_name,
-                    zvalue,
-                )
-                tiles.append(tile)
+            # for page in tiff.pages:
+            #     tile = self.create_mipmap_from_page(
+            #         page,
+            #         x_by_y,
+            #         root,
+            #         image_elements_by_name,
+            #         detector_by_id,
+            #         datatype_dir,
+            #         file_path,
+            #         section_name,
+            #         zvalue,
+            #     )
+            #     tiles.append(tile)
+
+            if (file_path.parent / "fm_bg_corrected.tif").exists():
+                with tifffile.TiffFile(file_path.parent / "fm_bg_corrected.tif") as tiff:
+                    with tifffile.TiffFile(file_path) as tiff_og:
+                        # section_name = section_name + "_bk_corr"
+                        # print(section_name)
+                        for page in tiff.pages:
+                            tile = self.create_mipmap_from_page(
+                                page,
+                                x_by_y,
+                                root,
+                                image_elements_by_name,
+                                detector_by_id,
+                                datatype_dir,
+                                file_path.parent / "fm_bg_corrected.tif",
+                                section_name,
+                                zvalue,
+                                tiff_og
+                            )
+                            tiles.append(tile)
 
         return tiles
 
@@ -100,6 +120,7 @@ class CLEM_Mipmapper(Mipmapper):
         file_path,
         section_name,
         zvalue,
+        tiff_og=None
     ):
         """create mipmaps for a single page in the multipage tiffile
 
@@ -113,7 +134,10 @@ class CLEM_Mipmapper(Mipmapper):
         section_name: name of this stack
         zvalue: z height of this section
         """
-        tags = page.tags
+        if tiff_og is None:
+            tags = page.tags
+        else:
+            tags = tiff_og.pages[0].tags
         channel = tags["PageName"].value
         width, height = tags["ImageWidth"].value, tags["ImageLength"].value
         element = image_elements_by_name[channel]
@@ -141,6 +165,8 @@ class CLEM_Mipmapper(Mipmapper):
             pixel_channel = pixels.find("Channel", NAMESPACE)
             wavelength = pixel_channel.attrib["ExcitationWavelength"]
             name = f"exc_{wavelength}nm"
+            if tiff_og is not None:
+                name = name + "_bk_corr"
             intensity_clip = 30, 99
         else:
             raise RuntimeError(

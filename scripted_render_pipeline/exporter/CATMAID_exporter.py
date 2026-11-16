@@ -69,19 +69,21 @@ class CATMAID_Exporter():
         if type(stacks_2_export) is not list:
             stacks_2_export = [stacks_2_export]
         export_data = self.set_export_parameters(stacks_2_export)  # Set up CATMAID export parameters
-        z_values = np.unique([x for x in renderapi.stack.get_z_values_for_stack(stack, **self.render)
-                              ])
+        z_values = np.unique(
+            [x for stack in stacks_2_export for x in renderapi.stack.get_z_values_for_stack(stack, **self.render)])
         logging.info(
             "Running render_catmaid_boxes..."
         )
         print("run boxClient")
-        self.render_catmaid_boxes_across_N_cores(stacks_2_export, export_data, z_values)
+        # TMP
+        # self.render_catmaid_boxes_across_N_cores(stacks_2_export, export_data, z_values)
         print("completed")
         logging.info(
             "Done"
             "Resorting tiles..."
         )
-        self.resort_tiles(stacks_2_export, z_values)
+        # TMP
+        # self.resort_tiles(stacks_2_export, z_values)
         logging.info(
             "Making thumbnails..."
         )
@@ -135,22 +137,22 @@ class CATMAID_Exporter():
             # Create java arguments from export parameters
             java_args = list(export_data[stack].to_java_args())
             # Set up `BoxClient` client script call
-            call_run_ws_client_partial = partial(self.call_run_ws_client,
-                                                 className='org.janelia.render.client.BoxClient',
-                                                 java_args=java_args)
-            # render_catmaid_boxes_partial = partial(self.render_catmaid_boxes,
-            #                                        client_script=fp_client,
-            #                                        java_args=java_args)
+            # call_run_ws_client_partial = partial(self.call_run_ws_client,
+            #                                      className='org.janelia.render.client.BoxClient',
+            #                                      java_args=java_args)
+            render_catmaid_boxes_partial = partial(self.render_catmaid_boxes,
+                                                   client_script=fp_client,
+                                                   java_args=java_args)
 
             # Run `render_catmaid_boxes` across `N_cores`
             with Pool(N_cores) as pool:
-                pool.map(call_run_ws_client_partial, z_values)
-                # pool.map(render_catmaid_boxes_partial, z_values)
+                # pool.map(call_run_ws_client_partial, z_values)
+                pool.map(render_catmaid_boxes_partial, z_values)
 
     def call_run_ws_client(self, z, className, java_args):
         """Wrapper for `call_run_ws_client` script to enable multiprocessing"""
         _args = [f'{z:.0f}'] + java_args  # specify z-level
-        print(_args)
+        # print(_args)
         # Call "render-ws-client"
         renderapi.client.client_calls.call_run_ws_client(className,
                                                          add_args=_args,
@@ -187,21 +189,25 @@ class CATMAID_Exporter():
             # Loop through each section
             for z in (z_values - z_values.min()):
                 # Load most zoomed out image (0, 0, `max_level`)
-                fp = max(self.catmaid_dir.glob(f"{stack}/{z:.0f}/0_0_*.{self.fmt}"))
-                zoom = int(fp.stem[-1])
-                image = io.imread(fp)
-                # Resize
-                bounds = renderapi.stack.get_stack_bounds(stack=stack,
-                                                          **self.render)
-                width_ds = bounds['maxX'] - bounds['minX']  # width of dataset at zoom level 0
-                width_rs = (192 / (width_ds/2**zoom)) * self.w_tile
-                image_rs = transform.resize(image, output_shape=(width_rs, width_rs))
-                # Crop to content
-                thumb = image_rs[np.ix_((image_rs > 0).any(1), (image_rs > 0).any(0))]
-                thumb_rs = transform.resize(thumb, output_shape=(192, 192))
-                # Save
-                fp_thumb = self.catmaid_dir / f"{stack}/{z:.0f}/small.{self.fmt}"
-                io.imsave(fp_thumb, img_as_ubyte(thumb_rs))
+                # TMP
+                try:
+                    fp = max(self.catmaid_dir.glob(f"{stack}/{z:.0f}/0_0_*.{self.fmt}"))
+                    zoom = int(fp.stem[-1])
+                    image = io.imread(fp)
+                    # Resize
+                    bounds = renderapi.stack.get_stack_bounds(stack=stack,
+                                                              **self.render)
+                    width_ds = bounds['maxX'] - bounds['minX']  # width of dataset at zoom level 0
+                    width_rs = (192 / (width_ds/2**zoom)) * self.w_tile
+                    image_rs = transform.resize(image, output_shape=(width_rs, width_rs))
+                    # Crop to content
+                    thumb = image_rs[np.ix_((image_rs > 0).any(1), (image_rs > 0).any(0))]
+                    thumb_rs = transform.resize(thumb, output_shape=(192, 192))
+                    # Save
+                    fp_thumb = self.catmaid_dir / f"{stack}/{z:.0f}/small.{self.fmt}"
+                    io.imsave(fp_thumb, img_as_ubyte(thumb_rs))
+                except Exception as e:
+                    continue
 
     def create_project_file(self, stacks_2_export, export_data):
         # Set project yaml file
@@ -212,11 +218,14 @@ class CATMAID_Exporter():
             # Get dimension data
             bounds = renderapi.stack.get_stack_bounds(stack=stack,
                                                       **self.render)
+            bounds = renderapi.stack.get_stack_bounds(stack=stack,
+                                                      **self.render)
             dimensions = (int((bounds['maxX'] - bounds['minX']) * 1.1),
                           int((bounds['maxY'] - bounds['minY']) * 1.1),
                           int(bounds['maxZ'] - bounds['minZ'] + 1))
             # Get resolution data
-            stack_metadata = renderapi.stack.get_full_stack_metadata(stack=stack,
+            # TMP
+            stack_metadata = renderapi.stack.get_full_stack_metadata(stack='EM_himag',
                                                                      **self.render)
             resolution = (np.round(stack_metadata['currentVersion']['stackResolutionX'], 5),
                           np.round(stack_metadata['currentVersion']['stackResolutionY'], 5),
