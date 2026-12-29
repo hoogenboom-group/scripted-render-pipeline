@@ -216,11 +216,12 @@ class FASTEM_Mipmapper(Mipmapper):
                 yield items
 
     def find_files_in_section(self, zvalue, path):
-        metadata_path = path / METADATA_FILENAME
-        with metadata_path.open() as fp:
+        is_corrected = path.name == CORRECTIONS_DIR
+        # Raw and corrected stacks share the section's metadata.
+        section_path = path.parent if is_corrected else path
+        with (section_path / METADATA_FILENAME).open() as fp:
             metadata = yaml.safe_load(fp)
 
-        is_corrected = path.name == CORRECTIONS_DIR
         if is_corrected:
             *_, project_name, section_name, _ = path.parts
         else:
